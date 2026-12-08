@@ -24,6 +24,9 @@ TEXTO_TOPE = ("Lluvias y calendario favorables a un gran flujo, pero todavía no
 LLUVIA_ACTIVACION_MM = 10.0  # lluvia mínima para activar el residual (en general 10–15 mm según la etiqueta)
 DIAS_ACTIVACION = 7  # días desde la aplicación (a la siembra) para que llueva lo necesario
 INFO = {1: "solo clima (sin datos del lote)", 2: "clima + fecha de primeras plántulas", 3: "clima + primeras plántulas + conteos"}
+# última alerta calculada por ``mostrar_alerta_lolmu`` en esta sesión: la lee ``lolium_comun.registro`` para guardar lo que
+# mostró la app (None si no se pudo calcular)
+ULTIMA_EMISION: dict | None = None
 
 
 # fracción de la campaña ya emergida, en promedio, al ver las primeras plántulas (campañas de Bordenave). La usan las apps
@@ -297,6 +300,8 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
     ``estimar_inicio``: si no se cargó la fecha de primeras plántulas y no hay un conteo en cero antes del primero con
     plántulas, la alerta toma como inicio el origen de la curva en tiempo térmico (``al.inicio_estimado``); la curva acumulada
     y la ventana del graminicida siguen ancladas en el primer conteo con plántulas."""
+    global ULTIMA_EMISION
+    ULTIMA_EMISION = None
     calibrada_aqui = localidad == "Bordenave"
     if calendario_local:
         _d = np.asarray(calendario_local["dia"], float)
@@ -1098,6 +1103,13 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         t_base, t_opt, t_crit, tt_control, tt_limite, modelo.p.get("fuente", "")]})
     val = pd.DataFrame([{"Información disponible": k, "AUC": d["auc"], "Grandes flujos detectados con Alerta (%)": round(100 * d["det_at"], 1),
                          "Semanas marcadas con Alerta (%)": round(100 * d["vis_at"], 1)} for k, d in modelo.p.get("validacion", {}).items()])
+    _hasta = conteos[conteos["Fecha"] <= emision] if conteos is not None else None
+    ULTIMA_EMISION = {
+        "localidad": localidad, "emision": emision, "resultado": r, "que_hacer": [_plano(h) for h in hacer],
+        "conteos_hasta_emision": 0 if _hasta is None else int(len(_hasta)),
+        "ultimo_conteo": None if _hasta is None or _hasta.empty else (pd.Timestamp(_hasta["Fecha"].iloc[-1]), float(_hasta["PLM2"].iloc[-1])),
+        "clima": meteo_raw,
+    }
     return {"Resumen": resumen, "Alerta_semanal": serie_out, "Emergencia_acumulada": curva_out, "Tiempo_termico": tt_out,
             "Conteos": conteos.rename(columns={"PLM2": "Plántulas"}) if conteos is not None else pd.DataFrame(),
             "Clima": clima_out, "Parametros": params, "Validacion": val}

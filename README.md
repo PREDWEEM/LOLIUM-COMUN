@@ -44,6 +44,15 @@ así se puede probar en una app antes de pasarlo a las demás.
 mismos valores que el código de las apps antes de pasar al paquete, los niveles del residual, la lectura de parámetros
 (incluida la recarga del módulo) y que una app con los puentes use el paquete. GitHub Actions las corre en cada PR.
 
+## Registro de alertas emitidas
+
+`python -m lolium_comun.registro <app>.py` corre la app sin navegador (`streamlit.testing.v1.AppTest`) con el clima que
+tiene el repositorio en ese momento y agrega a `data/registro_alertas/alertas_<año>.csv` la alerta que la app muestra por
+defecto: la del último día con clima observado, con solo clima (las apps no cargan conteos del sitio por defecto). Guarda el
+nivel, la probabilidad, las señales, «Qué hacer esta semana», una huella del archivo de clima y la versión del paquete. Si
+nada cambió desde la última fila, no agrega otra. En cada app lo corre el workflow `registrar_alerta.yml` después de cada
+actualización del clima. Sirve para la validación prospectiva: qué indicó la app cada día con la información de ese día.
+
 ## Visibilidad
 
 Streamlit Cloud instala el paquete con `pip` desde GitHub, así que este repositorio tiene que ser **público** mientras las
@@ -79,6 +88,7 @@ Ver `COPYRIGHT.md`. Copyright © 2026 Guillermo R. Chantre / PREDWEEM. Todos los
 | 1.14.2 | Gráfico de la alerta: la escala de fechas y la alerta semanal empiezan el 1/01 de cada año, inicio de la toma de datos de la campaña (antes, el 1/02 y el 2/02); la emergencia acumulada se dibuja desde el 1/01 y la fecha de emisión se puede elegir desde el 1/01. Validación en enero (30 intervalos de 40 campañas): solo con clima 4–11 %, sin falsas alarmas; los flujos de enero (Bordenave 2012) llegan a 38–62 % con conteos; 1 falsa alarma de 27 con conteos. |
 | 1.14.3 | Recuadro «Qué hacer esta semana» destacado: fondo amarillo con borde ámbar y texto oscuro (legible con el tema claro y el oscuro). Las tarjetas del recuadro muestran el valor y el título completos, en varias líneas si no entran (antes se cortaban con «…»). |
 | 1.14.4 | Recuadro «Residual a la siembra» destacado: fondo verde azulado (el color de la ventana del residual en el gráfico), borde del mismo tono y texto oscuro (legible con el tema claro y el oscuro). |
+| 1.14.5 | Registro de alertas emitidas (`lolium_comun.registro`): `mostrar_alerta_lolmu` deja la última alerta calculada en `ULTIMA_EMISION` y el registro la guarda en `data/registro_alertas/alertas_<año>.csv`. `__version__` vuelve a coincidir con la versión del paquete (decía 1.14.0). |
 | 1.2.0 | La fecha de siembra prevista se marca en el gráfico con una línea y una flecha con cartel. Se quitan de la app las menciones a «17 campañas» (título de la alerta, curvas y textos). |
 | 1.1.0 | Dato opcional «Infestación de raigrás del lote» (baja / media / alta): el riesgo para el residual en pl/m² se calcula con esa densidad en lugar de la del sitio, con recomendaciones acordes (medio: residual opcional; bajo: no hace falta). |
 | 1.0.0 | Primera versión: código de las 8 apps al 13/11/2026. |
