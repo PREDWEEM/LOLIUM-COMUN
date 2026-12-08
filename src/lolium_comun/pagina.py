@@ -101,27 +101,16 @@ def _cabecera_html(titulo: str) -> str:
             f"<h1 class='sitio'>{html.escape(sitio)}</h1></div>{coords}</div>")
 
 
+# parámetros fijos del tiempo térmico y de la ventana del graminicida de barbecho (los de la calibración)
+PARAMETROS_TT = dict(t_base=2.0, t_opt=20.0, t_crit=30.0, tt_control=600.0, tt_limite=800.0)
+
+
 def barra_lateral(base: Path, localidad: str) -> dict:  # noqa: ARG001  (se conserva la firma de las apps)
     """Parámetros del tiempo térmico y de la ventana del graminicida de barbecho.
 
-    Antes iban en la barra lateral; ahora van en un desplegable cerrado debajo de la cabecera y la app no tiene barra
-    lateral. Mismos valores por defecto (2, 20 y 30 °C; 600–800 °Cd)."""
-    with st.expander("⚙️ Ajustes del graminicida de barbecho (avanzado)", expanded=False):
-        st.caption("Tiempo térmico sobre la temperatura media del aire y ventana del graminicida de barbecho "
-                   "(600–800 °Cd: raigrás de 4 a 6 macollos). Cambiarlos solo si se conoce el ajuste del sitio.")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        with c1:
-            t_base = st.number_input("T Base", value=2.0, step=0.5)
-        with c2:
-            t_opt = st.number_input("T Óptima Max", value=20.0, step=1.0)
-        with c3:
-            t_crit = st.number_input("T Crítica (Stop)", min_value=26.0, max_value=42.0, value=30.0, step=0.5)
-        with c4:
-            tt_control = st.number_input("TT inicio de la ventana (4 macollos, °Cd)", min_value=0, value=600, step=10)
-        with c5:
-            tt_limite = st.number_input("TT fin de la ventana (6 macollos, °Cd)", min_value=0, value=800, step=10)
-    return dict(t_base=float(t_base), t_opt=float(t_opt), t_crit=float(t_crit),
-                tt_control=float(tt_control), tt_limite=float(tt_limite))
+    Antes se mostraban en la barra lateral y se podían cambiar; ahora no se muestran (la app no tiene barra lateral) y
+    se usan siempre los valores de la calibración: 2, 20 y 30 °C; ventana de 600–800 °Cd (4 a 6 macollos)."""
+    return dict(PARAMETROS_TT)
 
 
 @st.cache_data(ttl=900, show_spinner=False)
