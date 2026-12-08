@@ -41,6 +41,7 @@ def datos(resumen: pd.DataFrame, localidad: str, lote: str | None, emision: pd.T
     return {"localidad": str(_valor(resumen, "Localidad") or localidad), "lote": lote or "", "emision": emision,
             "semana": f"{emision:%d/%m} al {emision + pd.Timedelta(days=6):%d/%m/%Y}", "nivel": nivel,
             "probabilidad": None if p is None or pd.isna(p) else float(p), "hacer": hacer,
+            "aviso_clima": str(_valor(resumen, "Aviso de clima") or ""),
             "filas": list(zip(extra["Indicador"].astype(str), extra["Valor"].astype(str)))}
 
 
@@ -61,6 +62,8 @@ def texto_whatsapp(d: dict, url_app: str | None = None) -> str:
         lineas.append(f"{ICONO_NIVEL.get(d['nivel'], '•')} *{d['nivel']}*{prob}")
     if d["hacer"]:
         lineas += ["", "*Qué hacer esta semana*"] + [f"• {h}" for h in d["hacer"]]
+    if d.get("aviso_clima"):
+        lineas += ["", f"⚠️ Clima: {d['aviso_clima']}"]
     lineas += ["", f"_{AVISO}_"]
     if url_app:
         lineas.append(f"Ver en la app: {url_app}")

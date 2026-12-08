@@ -11,6 +11,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from . import alerta_lolmu as al
+from . import calidad_clima as _calidad
 from . import informe as _informe
 from . import lotes as _lotes
 
@@ -405,6 +406,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
                                        type=["xlsx", "xls", "csv"], key="alerta_lolmu_archivo")
         st.form_submit_button("Actualizar alerta", type="primary")
     emision = pd.Timestamp(emision).normalize()
+    diag_clima = _calidad.mostrar(meteo, emision)  # de dónde viene el clima y si está al día
     cargados = None
     if archivo is not None:
         try:
@@ -1076,6 +1078,12 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         _act_x = _lluvia_activacion(clima, rr["siembra"], ult_tt)
         resumen = pd.concat([resumen, pd.DataFrame({"Indicador": [f"Lluvia para activar el residual ({DIAS_ACTIVACION} días desde la siembra)"],
                                                     "Valor": [_texto_activacion(_act_x, rr["siembra"])]})], ignore_index=True)
+    if diag_clima:
+        _filas_clima = [("Estado del clima", diag_clima["resumen"])]
+        if diag_clima["nivel"] in ("aviso", "problema"):
+            _filas_clima.append(("Aviso de clima", " ".join(diag_clima["avisos"])))
+        resumen = pd.concat([resumen, pd.DataFrame({"Indicador": [i for i, _ in _filas_clima],
+                                                    "Valor": [v for _, v in _filas_clima]})], ignore_index=True)
     _plano = lambda t: re.sub(r"\*\*|[🔴🟠🟢👀🌱🧪🌾]\s*", "", t).strip()  # noqa: E731
     resumen = pd.concat([pd.DataFrame({"Indicador": [f"Qué hacer esta semana ({i + 1})" for i in range(len(hacer))],
                                        "Valor": [_plano(h) for h in hacer]}), resumen], ignore_index=True)
