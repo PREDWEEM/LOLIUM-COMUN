@@ -21,11 +21,16 @@ html, body, .stApp, [data-testid="stSidebar"], button, input, select, textarea {
 .stApp { background: #f4f5f1; }
 [data-testid="stAppViewContainer"] > .main, [data-testid="stMain"] { background: transparent; }
 [data-testid="stMainBlockContainer"], .block-container { padding-top: 1.2rem !important; max-width: 1240px; }
-header[data-testid="stHeader"] { visibility: hidden; height: 0; }
+header[data-testid="stHeader"]:not(:has([data-testid="stTopNav"])) { visibility: hidden; height: 0; }
+/* con menú de páginas arriba (app de localidades): se ve solo el menú, sin botones de Streamlit */
+header[data-testid="stHeader"]:has([data-testid="stTopNav"]) { background: #f4f5f1; }
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] { display: none !important; }
+[data-testid="stTopNavLink"] { border-radius: 10px; font-weight: 600; }
+.stApp:has([data-testid="stTopNav"]) [data-testid="stMainBlockContainer"] { padding-top: 4.2rem !important; }
 #MainMenu, footer { visibility: hidden; }
-/* barra lateral */
-[data-testid="stSidebar"] { background-color: #eaf2ec; border-right: 1px solid #d3e3d7; }
-[data-testid="stSidebar"] .stMarkdown, [data-testid="stSidebar"] p, [data-testid="stSidebar"] label { color: #14532d !important; }
+/* sin barra lateral: los ajustes van en la página */
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapseButton"] { display: none !important; }
 /* títulos y textos */
 h1, h2, h3, h4 { color: #17201b; letter-spacing: -0.01em; }
 h2, h3 { font-weight: 650 !important; }
@@ -72,7 +77,7 @@ h2, h3 { font-weight: 650 !important; }
 def encabezado(titulo: str, titulo_pestana: str) -> None:
     """Configuración de la página, fondo liso claro y título."""
     try:
-        st.set_page_config(page_title=titulo_pestana, layout="wide", page_icon="🌾")
+        st.set_page_config(page_title=titulo_pestana, layout="wide", page_icon="🌾", initial_sidebar_state="collapsed")
     except Exception:  # noqa: BLE001  (ya configurada en esta ejecución)
         pass
     st.markdown(FONDO_CSS, unsafe_allow_html=True)
@@ -96,26 +101,25 @@ def _cabecera_html(titulo: str) -> str:
             f"<h1 class='sitio'>{html.escape(sitio)}</h1></div>{coords}</div>")
 
 
-def barra_lateral(base: Path, localidad: str) -> dict:
-    """Logo y parámetros del tiempo térmico y de la ventana del graminicida de barbecho."""
-    logo = Path(base) / "logo.png"
-    if logo.is_file():
-        st.sidebar.image(str(logo), width="stretch")
-    else:
-        st.sidebar.markdown("## 🌾 PREDWEEM")
-        st.sidebar.caption(f"Lolium — {localidad}")
-    st.sidebar.markdown("## ⚙️ Graminicida de barbecho")
-    st.sidebar.caption("Tiempo térmico sobre la temperatura media del aire y ventana del graminicida de barbecho "
-                       "(600–800 °Cd: raigrás de 4 a 6 macollos).")
-    c1, c2 = st.sidebar.columns(2)
-    with c1:
-        t_base = st.number_input("T Base", value=2.0, step=0.5)
-    with c2:
-        t_opt = st.number_input("T Óptima Max", value=20.0, step=1.0)
-    t_crit = st.sidebar.slider("T Crítica (Stop)", 26.0, 42.0, 30.0)
-    st.sidebar.markdown("**Objetivos (°Cd)**")
-    tt_control = st.sidebar.number_input("TT inicio de la ventana (4 macollos, °Cd)", min_value=0, value=600, step=10)
-    tt_limite = st.sidebar.number_input("TT fin de la ventana (6 macollos, °Cd)", min_value=0, value=800, step=10)
+def barra_lateral(base: Path, localidad: str) -> dict:  # noqa: ARG001  (se conserva la firma de las apps)
+    """Parámetros del tiempo térmico y de la ventana del graminicida de barbecho.
+
+    Antes iban en la barra lateral; ahora van en un desplegable cerrado debajo de la cabecera y la app no tiene barra
+    lateral. Mismos valores por defecto (2, 20 y 30 °C; 600–800 °Cd)."""
+    with st.expander("⚙️ Ajustes del graminicida de barbecho (avanzado)", expanded=False):
+        st.caption("Tiempo térmico sobre la temperatura media del aire y ventana del graminicida de barbecho "
+                   "(600–800 °Cd: raigrás de 4 a 6 macollos). Cambiarlos solo si se conoce el ajuste del sitio.")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        with c1:
+            t_base = st.number_input("T Base", value=2.0, step=0.5)
+        with c2:
+            t_opt = st.number_input("T Óptima Max", value=20.0, step=1.0)
+        with c3:
+            t_crit = st.number_input("T Crítica (Stop)", min_value=26.0, max_value=42.0, value=30.0, step=0.5)
+        with c4:
+            tt_control = st.number_input("TT inicio de la ventana (4 macollos, °Cd)", min_value=0, value=600, step=10)
+        with c5:
+            tt_limite = st.number_input("TT fin de la ventana (6 macollos, °Cd)", min_value=0, value=800, step=10)
     return dict(t_base=float(t_base), t_opt=float(t_opt), t_crit=float(t_crit),
                 tt_control=float(tt_control), tt_limite=float(tt_limite))
 
