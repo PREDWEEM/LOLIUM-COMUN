@@ -7,57 +7,110 @@ repositorio (``meteo_daily.csv``, actualizado por el workflow de cada app).
 """
 from __future__ import annotations
 
+import html
 import io
+import re
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 FONDO_CSS = """<style>
-.stApp { background: #f4f6f3; }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+html, body, .stApp, [data-testid="stSidebar"], button, input, select, textarea { font-family: Inter, system-ui, sans-serif; }
+.stApp { background: #f4f5f1; }
 [data-testid="stAppViewContainer"] > .main, [data-testid="stMain"] { background: transparent; }
-[data-testid="stSidebar"] { background-color: #e8f3ea; border-right: 1px solid #cfe3d3; }
-[data-testid="stSidebar"] .stMarkdown, [data-testid="stSidebar"] p, [data-testid="stSidebar"] label { color: #14532d !important; }
-[data-testid="stCaptionContainer"], .stCaption { color: #4b5563 !important; }
-h1, h2, h3, h4 { color: #1f2937; }
-header[data-testid="stHeader"] {visibility: hidden;}
-#MainMenu {visibility: hidden;}
-footer {visibility: hidden;}
+[data-testid="stMainBlockContainer"], .block-container { padding-top: 1.2rem !important; max-width: 1240px; }
+header[data-testid="stHeader"]:not(:has([data-testid="stTopNav"])) { visibility: hidden; height: 0; }
+/* con menú de páginas arriba (app de localidades): se ve solo el menú, sin botones de Streamlit */
+header[data-testid="stHeader"]:has([data-testid="stTopNav"]) { background: #f4f5f1; }
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] { display: none !important; }
+[data-testid="stTopNavLink"] { border-radius: 10px; font-weight: 600; }
+.stApp:has([data-testid="stTopNav"]) [data-testid="stMainBlockContainer"] { padding-top: 4.2rem !important; }
+#MainMenu, footer { visibility: hidden; }
+/* sin barra lateral: los ajustes van en la página */
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapseButton"] { display: none !important; }
+/* títulos y textos */
+h1, h2, h3, h4 { color: #17201b; letter-spacing: -0.01em; }
+h2, h3 { font-weight: 650 !important; }
+[data-testid="stCaptionContainer"], .stCaption { color: #56615a !important; }
+/* tarjetas: recuadros con borde, formularios, desplegables, métricas y gráficos */
+.st-key-predweem_informe, [data-testid="stForm"], [data-testid="stExpander"] details {
+  background: #ffffff; border: 1px solid #e1e4dc !important; border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgba(23, 32, 27, 0.05);
+}
+[data-testid="stExpander"] summary { font-weight: 600; }
+[data-testid="stMetric"] {
+  background: #ffffff; border: 1px solid #e1e4dc; border-radius: 14px; padding: 12px 16px;
+  box-shadow: 0 1px 2px rgba(23, 32, 27, 0.05);
+}
+[data-testid="stMetricLabel"] p { color: #4a554e !important; font-weight: 600; font-size: 0.85rem; }
+[data-testid="stMetricValue"] { font-weight: 700; color: #17201b; font-size: 1.65rem !important; line-height: 1.25; }
+[data-testid="stPlotlyChart"] {
+  background: #ffffff; border: 1px solid #e1e4dc; border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(23, 32, 27, 0.05);
+}
+/* botones */
+.stButton button, .stDownloadButton button, .stLinkButton a, [data-testid="stFormSubmitButton"] button {
+  border-radius: 10px !important; font-weight: 600 !important; min-height: 2.75rem;
+}
+[data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-secondaryFormSubmit"], .stLinkButton a {
+  border-color: #b9c8bd !important; color: #1a5f3f !important;
+}
+/* encabezado del sitio */
+.predweem-cabecera { background: #1a5f3f; color: #ffffff; border-radius: 16px; padding: 18px 24px; margin: 0 0 18px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 24px; }
+.predweem-cabecera .marca { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #bfe3cc; }
+.predweem-cabecera .sitio { font-size: 1.9rem; font-weight: 700; line-height: 1.15; color: #ffffff; margin: 2px 0 0; }
+.predweem-cabecera .coords { font-size: 0.85rem; color: #cfe6d8; }
+/* celular */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"], .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+  .predweem-cabecera { padding: 14px 16px; border-radius: 12px; }
+  .predweem-cabecera .sitio { font-size: 1.45rem; }
+  [data-testid="stMetric"] { padding: 10px 12px; }
+}
 </style>"""
 
 
 def encabezado(titulo: str, titulo_pestana: str) -> None:
     """Configuración de la página, fondo liso claro y título."""
     try:
-        st.set_page_config(page_title=titulo_pestana, layout="wide", page_icon="🌾")
+        st.set_page_config(page_title=titulo_pestana, layout="wide", page_icon="🌾", initial_sidebar_state="collapsed")
     except Exception:  # noqa: BLE001  (ya configurada en esta ejecución)
         pass
     st.markdown(FONDO_CSS, unsafe_allow_html=True)
-    st.title(titulo)
+    st.markdown(_cabecera_html(titulo), unsafe_allow_html=True)
 
 
-def barra_lateral(base: Path, localidad: str) -> dict:
-    """Logo y parámetros del tiempo térmico y de la ventana del graminicida de barbecho."""
-    logo = Path(base) / "logo.png"
-    if logo.is_file():
-        st.sidebar.image(str(logo), width="stretch")
-    else:
-        st.sidebar.markdown("## 🌾 PREDWEEM")
-        st.sidebar.caption(f"Lolium — {localidad}")
-    st.sidebar.markdown("## ⚙️ Graminicida de barbecho")
-    st.sidebar.caption("Tiempo térmico sobre la temperatura media del aire y ventana del graminicida de barbecho "
-                       "(600–800 °Cd: raigrás de 4 a 6 macollos).")
-    c1, c2 = st.sidebar.columns(2)
-    with c1:
-        t_base = st.number_input("T Base", value=2.0, step=0.5)
-    with c2:
-        t_opt = st.number_input("T Óptima Max", value=20.0, step=1.0)
-    t_crit = st.sidebar.slider("T Crítica (Stop)", 26.0, 42.0, 30.0)
-    st.sidebar.markdown("**Objetivos (°Cd)**")
-    tt_control = st.sidebar.number_input("TT inicio de la ventana (4 macollos, °Cd)", min_value=0, value=600, step=10)
-    tt_limite = st.sidebar.number_input("TT fin de la ventana (6 macollos, °Cd)", min_value=0, value=800, step=10)
-    return dict(t_base=float(t_base), t_opt=float(t_opt), t_crit=float(t_crit),
-                tt_control=float(tt_control), tt_limite=float(tt_limite))
+def _cabecera_html(titulo: str) -> str:
+    """Banda verde con el sitio. Acepta los títulos de las apps, p. ej. «🌾 PREDWEEM LOLIUM — BORDENAVE (BA) lat=… lon=…»,
+    «… — LARTIGAU (BA, lat=…; lon=…)» o «… — CHASCOMÚS · prueba»."""
+    lat = re.search(r"lat=(-?[\d.]+)", titulo)
+    lon = re.search(r"lon=(-?[\d.]+)", titulo)
+    sitio = titulo.split("—", 1)[1] if "—" in titulo else re.sub(r"^[^\w(]+", "", titulo)
+    sitio = re.sub(r"[,;]?\s*lat=-?[\d.]+[;,]?\s*lon=-?[\d.]+", "", sitio).strip()
+    if sitio.count("(") > sitio.count(")"):
+        sitio += ")"
+    # mayúsculas sostenidas → nombre propio («SAN PEDRO (BA)» → «San Pedro (BA)»); siglas cortas quedan igual
+    sitio = " ".join(w.capitalize() if w.isupper() and len(w.strip("(),")) > 2 else w for w in sitio.split())
+    coords = (f"<div class='coords'>lat {float(lat.group(1)):.3f} · lon {float(lon.group(1)):.3f}</div>"
+              if lat and lon else "")
+    return ("<div class='predweem-cabecera'><div><div class='marca'>PREDWEEM · Raigrás (Lolium multiflorum)</div>"
+            f"<h1 class='sitio'>{html.escape(sitio)}</h1></div>{coords}</div>")
+
+
+# parámetros fijos del tiempo térmico y de la ventana del graminicida de barbecho (los de la calibración)
+PARAMETROS_TT = dict(t_base=2.0, t_opt=20.0, t_crit=30.0, tt_control=600.0, tt_limite=800.0)
+
+
+def barra_lateral(base: Path, localidad: str) -> dict:  # noqa: ARG001  (se conserva la firma de las apps)
+    """Parámetros del tiempo térmico y de la ventana del graminicida de barbecho.
+
+    Antes se mostraban en la barra lateral y se podían cambiar; ahora no se muestran (la app no tiene barra lateral) y
+    se usan siempre los valores de la calibración: 2, 20 y 30 °C; ventana de 600–800 °Cd (4 a 6 macollos)."""
+    return dict(PARAMETROS_TT)
 
 
 @st.cache_data(ttl=900, show_spinner=False)

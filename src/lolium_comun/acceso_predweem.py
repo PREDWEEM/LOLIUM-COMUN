@@ -240,10 +240,10 @@ def requerir_acceso(nombre_app: str) -> None:
 
 
 def mostrar_sesion() -> None:
-    """Muestra en la barra lateral el usuario conectado y el botón para cerrar sesión."""
+    """Muestra al pie de la página el usuario conectado y el botón para cerrar sesión (las apps no tienen barra lateral)."""
     if not _config().get("activo", False) or not _conectado():
         return
-    with st.sidebar:
+    with st.container():
         st.divider()
         st.caption(f"Sesión: {st.user.get('email', '')}")
         st.button("Cerrar sesión", on_click=st.logout, key="predweem_cerrar_sesion")

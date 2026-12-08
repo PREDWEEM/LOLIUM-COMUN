@@ -231,7 +231,7 @@ def mostrar(resumen: pd.DataFrame, serie: pd.DataFrame | None, localidad: str, l
     """Recuadro «Informe de la semana»: descarga en PDF y botón para compartir por WhatsApp."""
     d = datos(resumen, localidad, lote, emision)
     url = _url_app()
-    with st.container(border=True):
+    with st.container(border=True, key="predweem_informe"):
         st.markdown("**📤 Informe de la semana**" + (f" · lote «{lote}»" if lote else ""))
         st.caption("Descargue el informe en PDF o compártalo por WhatsApp: el mensaje lleva el nivel, qué hacer esta "
                    "semana y el enlace a la app. Para mandar el PDF, descárguelo y adjúntelo en el chat.")
