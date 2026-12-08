@@ -957,7 +957,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         fig.add_annotation(x=_w0 + (_w1 - _w0) / 2, y=7, xref="x3", yref="y3", showarrow=False,
                            font=dict(size=11, color="#134e4a"), bgcolor="rgba(240,253,250,0.92)",
                            bordercolor=COLOR_VENTANA_RESIDUAL, borderwidth=1, borderpad=3,
-                           text=(f"<b>Ventana de acción del residual</b> ({-rr['ventana'][0]} días antes a {rr['ventana'][1]} después de sembrar)"
+                           text=(f"<b>Ventana de acción del residual</b><br>({-rr['ventana'][0]} días antes a {rr['ventana'][1]} después de sembrar)"
                                  f"<br>{_w0:%d/%m} – {_w1:%d/%m} · riesgo {_nv.lower()}"))
     if siembra is not None:  # fecha de siembra prevista: línea y flecha con cartel
         _fs = pd.Timestamp(siembra)
@@ -970,6 +970,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
     # escala y alerta semanal desde el 1/01, inicio de la toma de datos de la campaña
     fig.update_xaxes(range=[pd.Timestamp(anio, 1, 1), x_fin], tickformat="%d/%m")
     fig.update_layout(height=780, margin=dict(t=40, b=10, l=10, r=10), showlegend=False, hovermode="closest",
+                      paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",  # fondo blanco dentro de la tarjeta, con cualquier tema
                       title=dict(text="Alerta de grandes flujos, emergencia acumulada y ventana del graminicida de barbecho", font=dict(size=15)))
     fig.update_annotations(selector=dict(text="Probabilidad de un gran flujo en los próximos 7 días"), font_size=12)
     fig.update_annotations(selector=dict(text=titulo_cal), font_size=12)
