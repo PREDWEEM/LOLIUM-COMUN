@@ -44,6 +44,33 @@ así se puede probar en una app antes de pasarlo a las demás.
 mismos valores que el código de las apps antes de pasar al paquete, los niveles del residual, la lectura de parámetros
 (incluida la recarga del módulo) y que una app con los puentes use el paquete. GitHub Actions las corre en cada PR.
 
+## Mis lotes (datos del usuario)
+
+`lolium_comun.lotes` agrega arriba del formulario de la alerta el recuadro «📁 Mis lotes». Con la cuenta de la web PREDWEEM
+(Firebase Authentication, email y contraseña), cada usuario guarda por lote, localidad y campaña la fecha de primeras
+plántulas, la siembra prevista, la infestación y los conteos, y los recupera en la próxima visita.
+
+- **Ingreso:** al abrir la app desde la web con la sesión iniciada, el enlace trae el token de la sesión (parámetro `t`,
+  vale una hora; lo agrega `acceso-guardia.js` de LOLIUM-WEB) y la app lo quita de la dirección. Si se entra directo, se
+  ingresa en el recuadro con el mismo email y contraseña.
+- **Datos:** Cloud Firestore del proyecto `predweem-2db5d`, en `usuarios/{uid}/lotes/{lote}`, con el token del propio
+  usuario. La app no necesita claves secretas.
+- **Configuración en Firebase (una vez):** Firestore Database → *Create database* (modo producción, región
+  `southamerica-east1`) → *Rules*:
+
+  ```
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /usuarios/{uid}/lotes/{lote} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+  ```
+
+  Sin la base creada, el recuadro muestra un error al listar los lotes y la alerta sigue funcionando igual.
+
 ## Visibilidad
 
 Streamlit Cloud instala el paquete con `pip` desde GitHub, así que este repositorio tiene que ser **público** mientras las
@@ -79,6 +106,7 @@ Ver `COPYRIGHT.md`. Copyright © 2026 Guillermo R. Chantre / PREDWEEM. Todos los
 | 1.14.2 | Gráfico de la alerta: la escala de fechas y la alerta semanal empiezan el 1/01 de cada año, inicio de la toma de datos de la campaña (antes, el 1/02 y el 2/02); la emergencia acumulada se dibuja desde el 1/01 y la fecha de emisión se puede elegir desde el 1/01. Validación en enero (30 intervalos de 40 campañas): solo con clima 4–11 %, sin falsas alarmas; los flujos de enero (Bordenave 2012) llegan a 38–62 % con conteos; 1 falsa alarma de 27 con conteos. |
 | 1.14.3 | Recuadro «Qué hacer esta semana» destacado: fondo amarillo con borde ámbar y texto oscuro (legible con el tema claro y el oscuro). Las tarjetas del recuadro muestran el valor y el título completos, en varias líneas si no entran (antes se cortaban con «…»). |
 | 1.14.4 | Recuadro «Residual a la siembra» destacado: fondo verde azulado (el color de la ventana del residual en el gráfico), borde del mismo tono y texto oscuro (legible con el tema claro y el oscuro). |
+| 1.16.0 | «Mis lotes» (`lolium_comun.lotes`): con la cuenta de la web PREDWEEM, cada usuario guarda y recupera por lote la fecha de primeras plántulas, la siembra prevista, la infestación y los conteos (Cloud Firestore, con el token del usuario). Sin sesión, la alerta funciona igual. `__version__` vuelve a coincidir con el paquete (decía 1.14.0). Las versiones 1.14.5 (registro de alertas) y 1.15.0 (acceso combinado) quedaron en PR sin mergear. |
 | 1.2.0 | La fecha de siembra prevista se marca en el gráfico con una línea y una flecha con cartel. Se quitan de la app las menciones a «17 campañas» (título de la alerta, curvas y textos). |
 | 1.1.0 | Dato opcional «Infestación de raigrás del lote» (baja / media / alta): el riesgo para el residual en pl/m² se calcula con esa densidad en lugar de la del sitio, con recomendaciones acordes (medio: residual opcional; bajo: no hace falta). |
 | 1.0.0 | Primera versión: código de las 8 apps al 13/11/2026. |

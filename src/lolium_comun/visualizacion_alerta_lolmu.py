@@ -11,6 +11,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from . import alerta_lolmu as al
+from . import lotes as _lotes
 
 COLOR = {"alerta": "#c2410c", "atencion": "#d97706", "baja": "#15803d"}
 COLOR_RESIDUAL = {"Muy alto": "#dc2626", "Alto": "#dc2626", "Medio": "#facc15", "Bajo": "#16a34a"}  # semáforo del residual
@@ -342,6 +343,19 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         conteos = conteos if not conteos.empty else None
     vistas_conteo = conteos[conteos["PLM2"] > 0]["Fecha"].min() if conteos is not None and (conteos["PLM2"] > 0).any() else None
 
+    # «Mis lotes»: con sesión, los datos guardados del lote pasan a los campos del formulario
+    _inf_ops = ["Sin dato (densidad del sitio)"] + list(al.INFESTACION)
+    _claves = {"primeras": "alerta_lolmu_primeras", "siembra": "alerta_lolmu_siembra", "infestacion": "alerta_lolmu_infestacion",
+               "sin_infestacion": _inf_ops[0], "tabla": "alerta_lolmu_tabla", "tabla_base": "alerta_lolmu_tabla_base"}
+    estado_lotes = _lotes.panel(localidad, anio, _claves)
+    _ss = st.session_state
+    _rangos = {"alerta_lolmu_primeras": (pd.Timestamp(anio, 1, 1).date(), ultima.date()),
+               "alerta_lolmu_siembra": (pd.Timestamp(anio, 5, 1).date(), pd.Timestamp(anio, 7, 31).date())}
+    for _k, (_lo, _hi) in _rangos.items():  # un dato guardado fuera del rango de hoy no rompe el campo
+        if _ss.get(_k) is not None and not (_lo <= _ss[_k] <= _hi):
+            _ss[_k] = None
+    _valor = lambda clave, v: {} if clave in _ss else {"value": v}  # noqa: E731  (sin aviso de Streamlit si lo puso «Mis lotes»)
+
     # asegura que el calendario desplegable muestre el mes y las flechas de navegación
     st.markdown("<style>[data-baseweb='calendar'] header, [data-baseweb='popover'] header {visibility: visible !important;}</style>",
                 unsafe_allow_html=True)
@@ -355,22 +369,22 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         with c2:
             primeras = st.date_input(
                 "Fecha en que se vieron las primeras plántulas (opcional)",
-                value=vistas_conteo.date() if vistas_conteo is not None else None,
+                **_valor("alerta_lolmu_primeras", vistas_conteo.date() if vistas_conteo is not None else None),
                 min_value=pd.Timestamp(anio, 1, 1).date(), max_value=ultima.date(), format="DD/MM/YYYY",
                 key="alerta_lolmu_primeras",
                 help="Un solo dato por campaña: el día en que aparecieron las primeras plántulas en el lote. Ancla el reloj "
                      "térmico de la ventana del graminicida de barbecho y mejora la alerta. Para borrarla, vacíe el campo.")
         with c3:
             siembra = st.date_input(
-                "Fecha de siembra prevista (opcional)", value=None,
+                "Fecha de siembra prevista (opcional)", **_valor("alerta_lolmu_siembra", None),
                 min_value=pd.Timestamp(anio, 5, 1).date(), max_value=pd.Timestamp(anio, 7, 31).date(), format="DD/MM/YYYY",
                 key="alerta_lolmu_siembra",
                 help="Entre el 1/05 y el 31/07. Muestra el riesgo de emergencia después de la siembra, como guía para decidir un "
                      "herbicida residual a la siembra: histórico hasta el 14/06; desde el 15/06, con los conteos de los 30 días "
                      "previos a la siembra si los hay.")
-            _inf_ops = ["Sin dato (densidad del sitio)"] + list(al.INFESTACION)
             infestacion = st.selectbox(
-                "Infestación de raigrás del lote (opcional)", _inf_ops, index=0, key="alerta_lolmu_infestacion",
+                "Infestación de raigrás del lote (opcional)", _inf_ops,
+                **({} if "alerta_lolmu_infestacion" in _ss else {"index": 0}), key="alerta_lolmu_infestacion",
                 help="Ajusta el riesgo para el residual a las plantas de su lote. Baja: plantas aisladas o manchones (unas "
                      f"{al.INFESTACION['Baja']:,} pl/m² en toda la campaña); media: presencia pareja (unas {al.INFESTACION['Media']:,}); "
                      f"alta: lote muy enmalezado o con antecedentes de raigrás resistente (unas {al.INFESTACION['Alta']:,}). "
@@ -415,6 +429,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
             st.caption(f"Conteos cargados: {len(cargados)} fechas ({cargados['Fecha'].min():%d/%m} – {cargados['Fecha'].max():%d/%m}); "
                        "se usan los que son anteriores o iguales a la fecha de emisión.")
     primeras = pd.Timestamp(primeras) if primeras else None
+    _lotes.boton_guardar(estado_lotes, localidad, anio, primeras, siembra, infestacion, cargados)
 
     tt = dict(t_base=t_base, t_opt=t_opt, t_crit=t_crit)
     # opciones del sitio: calendario local también dentro de la alerta y agotamiento de la cohorte
