@@ -11,6 +11,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from . import alerta_lolmu as al
+from . import informe as _informe
 from . import lotes as _lotes
 
 COLOR = {"alerta": "#c2410c", "atencion": "#d97706", "baja": "#15803d"}
@@ -1113,6 +1114,8 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         t_base, t_opt, t_crit, tt_control, tt_limite, modelo.p.get("fuente", "")]})
     val = pd.DataFrame([{"Información disponible": k, "AUC": d["auc"], "Grandes flujos detectados con Alerta (%)": round(100 * d["det_at"], 1),
                          "Semanas marcadas con Alerta (%)": round(100 * d["vis_at"], 1)} for k, d in modelo.p.get("validacion", {}).items()])
+    _lote = estado_lotes["nombre"] if estado_lotes and estado_lotes.get("nombre") not in (None, "", _lotes.NUEVO) else None
+    _informe.mostrar(resumen, serie_out, localidad, _lote, emision)
     return {"Resumen": resumen, "Alerta_semanal": serie_out, "Emergencia_acumulada": curva_out, "Tiempo_termico": tt_out,
             "Conteos": conteos.rename(columns={"PLM2": "Plántulas"}) if conteos is not None else pd.DataFrame(),
             "Clima": clima_out, "Parametros": params, "Validacion": val}

@@ -71,6 +71,15 @@ plántulas, la siembra prevista, la infestación y los conteos, y los recupera e
 
   Sin la base creada, el recuadro muestra un error al listar los lotes y la alerta sigue funcionando igual.
 
+## Informe de la semana y WhatsApp
+
+`lolium_comun.informe` agrega al final de la alerta el recuadro «📤 Informe de la semana», con lo mismo que el Excel:
+- **PDF de una página:** localidad, lote (si hay uno elegido en «Mis lotes»), semana, nivel y probabilidad, «Qué hacer
+  esta semana», gráfico de la probabilidad semanal en la campaña y los datos de la alerta (`fpdf2`).
+- **Compartir por WhatsApp:** abre WhatsApp (app o web) con el resumen escrito (nivel, probabilidad, qué hacer y enlace a
+  la app), para elegir el contacto o, si se escribe un número, directo a ese chat (`https://wa.me/…`). WhatsApp no deja
+  adjuntar archivos desde un enlace: el PDF se descarga y se adjunta en el chat.
+
 ## Visibilidad
 
 Streamlit Cloud instala el paquete con `pip` desde GitHub, así que este repositorio tiene que ser **público** mientras las
@@ -107,6 +116,7 @@ Ver `COPYRIGHT.md`. Copyright © 2026 Guillermo R. Chantre / PREDWEEM. Todos los
 | 1.14.3 | Recuadro «Qué hacer esta semana» destacado: fondo amarillo con borde ámbar y texto oscuro (legible con el tema claro y el oscuro). Las tarjetas del recuadro muestran el valor y el título completos, en varias líneas si no entran (antes se cortaban con «…»). |
 | 1.14.4 | Recuadro «Residual a la siembra» destacado: fondo verde azulado (el color de la ventana del residual en el gráfico), borde del mismo tono y texto oscuro (legible con el tema claro y el oscuro). |
 | 1.16.0 | «Mis lotes» (`lolium_comun.lotes`): con la cuenta de la web PREDWEEM, cada usuario guarda y recupera por lote la fecha de primeras plántulas, la siembra prevista, la infestación y los conteos (Cloud Firestore, con el token del usuario). Sin sesión, la alerta funciona igual. `__version__` vuelve a coincidir con el paquete (decía 1.14.0). Las versiones 1.14.5 (registro de alertas) y 1.15.0 (acceso combinado) quedaron en PR sin mergear. |
+| 1.17.0 | «Informe de la semana» (`lolium_comun.informe`): PDF de una página para descargar (nivel, qué hacer, gráfico semanal y datos de la alerta, con el lote de «Mis lotes» si hay uno elegido) y botón «Compartir por WhatsApp» que abre WhatsApp con el resumen y el enlace a la app. Nueva dependencia: `fpdf2`. |
 | 1.2.0 | La fecha de siembra prevista se marca en el gráfico con una línea y una flecha con cartel. Se quitan de la app las menciones a «17 campañas» (título de la alerta, curvas y textos). |
 | 1.1.0 | Dato opcional «Infestación de raigrás del lote» (baja / media / alta): el riesgo para el residual en pl/m² se calcula con esa densidad en lugar de la del sitio, con recomendaciones acordes (medio: residual opcional; bajo: no hace falta). |
 | 1.0.0 | Primera versión: código de las 8 apps al 13/11/2026. |
