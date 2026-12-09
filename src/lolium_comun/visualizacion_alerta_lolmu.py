@@ -15,8 +15,12 @@ from . import calidad_clima as _calidad
 from . import informe as _informe
 from . import lotes as _lotes
 
-COLOR = {"alerta": "#c2410c", "atencion": "#d97706", "baja": "#15803d"}
-COLOR_RESIDUAL = {"Muy alto": "#dc2626", "Alto": "#dc2626", "Medio": "#facc15", "Bajo": "#16a34a"}  # semáforo del residual
+# semáforo: los tres niveles difieren también en claridad (verde medio, amarillo claro, rojo oscuro), para que se
+# distingan con filtros de pantalla cálidos o con dificultad para ver rojo y verde
+COLOR = {"alerta": "#991b1b", "atencion": "#fcd34d", "baja": "#2e9e5b"}
+COLOR_LINEA = {"alerta": "#991b1b", "atencion": "#b45309", "baja": "#2e9e5b"}  # líneas y textos sobre blanco
+COLOR_TEXTO_SOBRE = {"alerta": "white", "atencion": "#3b2a00", "baja": "white"}  # texto sobre el color del nivel
+COLOR_RESIDUAL = {"Muy alto": "#991b1b", "Alto": "#991b1b", "Medio": "#fcd34d", "Bajo": "#2e9e5b"}  # semáforo del residual
 COLOR_VENTANA_RESIDUAL = "#0f766e"  # franja de la ventana de acción del residual (distinta del violeta del graminicida)
 NOMBRE = {"alerta": "Alerta", "atencion": "Atención", "baja": "Sin alerta"}
 TEXTO = {"alerta": "Gran flujo probable en los próximos 7 días: recorrer el lote y preparar el control.",
@@ -471,7 +475,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
     caja_inicio, caja_alerta, caja_residual, caja_tardios = (st.container() for _ in range(4))
     with caja_alerta:
         st.markdown(
-            f"<div style='background:{COLOR[nivel]};color:white;padding:0.9rem 1.1rem;border-radius:0.6rem;margin:0.4rem 0 0.8rem 0;"
+            f"<div style='background:{COLOR[nivel]};color:{COLOR_TEXTO_SOBRE[nivel]};padding:0.9rem 1.1rem;border-radius:0.6rem;margin:0.4rem 0 0.8rem 0;"
             f"font-size:1.05rem'><b>{emision:%d/%m/%Y}</b> · <b>{NOMBRE[nivel]}</b> · probabilidad de un gran flujo (≥ 5 % de la campaña) en los próximos 7 días: "
             + (f"<b>{p:.0%}</b>. Conteo en cero el {r['cero_reciente']:%d/%m}: esta semana ya pasó sin plántulas en el lote, por eso la "
                f"probabilidad es 0 % (por clima sería {r['probabilidad_clima']:.0%}). "
@@ -745,10 +749,10 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
                         subplot_titles=("Probabilidad de un gran flujo en los próximos 7 días", "Semáforo semanal", titulo_cal))
     fig.add_hrect(y0=100 * al.ATENCION, y1=100 * al.ALERTA, fillcolor=COLOR["atencion"], opacity=0.08, line_width=0, exclude_empty_subplots=False, row=1, col=1)
     fig.add_hrect(y0=100 * al.ALERTA, y1=100, fillcolor=COLOR["alerta"], opacity=0.06, line_width=0, exclude_empty_subplots=False, row=1, col=1)
-    fig.add_hline(y=100 * al.ATENCION, line_dash="dot", line_color=COLOR["atencion"], annotation_text=f"Atención ≥ {al.ATENCION:.0%}",
-                  annotation_position="bottom left", annotation_font_color=COLOR["atencion"], exclude_empty_subplots=False, row=1, col=1)
-    fig.add_hline(y=100 * al.ALERTA, line_dash="dash", line_color=COLOR["alerta"], annotation_text=f"Alerta ≥ {al.ALERTA:.0%}",
-                  annotation_position="top left", annotation_font_color=COLOR["alerta"], exclude_empty_subplots=False, row=1, col=1)
+    fig.add_hline(y=100 * al.ATENCION, line_dash="dot", line_color=COLOR_LINEA["atencion"], annotation_text=f"Atención ≥ {al.ATENCION:.0%}",
+                  annotation_position="bottom left", annotation_font_color=COLOR_LINEA["atencion"], exclude_empty_subplots=False, row=1, col=1)
+    fig.add_hline(y=100 * al.ALERTA, line_dash="dash", line_color=COLOR_LINEA["alerta"], annotation_text=f"Alerta ≥ {al.ALERTA:.0%}",
+                  annotation_position="top left", annotation_font_color=COLOR_LINEA["alerta"], exclude_empty_subplots=False, row=1, col=1)
     x_fin = max(emision + pd.Timedelta(days=14), pd.Timestamp(anio, 6, 30))
     if siembra is not None:  # que se vea la fecha de siembra prevista
         x_fin = max(x_fin, pd.Timestamp(siembra) + pd.Timedelta(days=10))
@@ -804,17 +808,17 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
         medio = ini_sem[pasadas] + (fin_sem[pasadas] - ini_sem[pasadas]) / 2
         et = [e for e, k in zip(etiqueta, pasadas) if k]
         fig.add_trace(go.Scatter(x=medio, y=100 * sp["probabilidad"], mode="markers", showlegend=False,
-                                 marker=dict(size=9, color=[COLOR[v] for v in sp["nivel"]], line=dict(color="white", width=1)),
+                                 marker=dict(size=9, color=[COLOR[v] for v in sp["nivel"]], line=dict(color="rgba(23,32,27,0.45)", width=1)),
                                  customdata=np.c_[sp["Fecha"].dt.strftime("%d/%m"), fin_sem[pasadas].dt.strftime("%d/%m"), et,
                                                   [NOMBRE[v] for v in sp["nivel"]]],
                                  hovertemplate="Semana %{customdata[0]}–%{customdata[1]}: %{y:.0f} % · %{customdata[3]}"
                                                "<br>emitida el %{customdata[0]} · %{customdata[2]}<extra></extra>"), row=1, col=1)
     fin_prox = emision + pd.Timedelta(days=7)
-    fig.add_trace(go.Scatter(x=[emision, fin_prox], y=[100 * p, 100 * p], mode="lines", line=dict(color=COLOR[nivel], width=3.5, dash="dot"),
+    fig.add_trace(go.Scatter(x=[emision, fin_prox], y=[100 * p, 100 * p], mode="lines", line=dict(color=COLOR_LINEA[nivel], width=3.5, dash="dot"),
                              hoverinfo="skip", name="Próximos 7 días"), row=1, col=1)
     fig.add_trace(go.Scatter(x=[emision + pd.Timedelta(days=3.5)], y=[100 * p], mode="markers+text", showlegend=False,
-                             marker=dict(size=11, color=COLOR[nivel], symbol="circle-open", line=dict(width=2.5)),
-                             text=[f"{100 * p:.0f} %"], textposition="top center", textfont=dict(size=11, color=COLOR[nivel]),
+                             marker=dict(size=11, color=COLOR_LINEA[nivel], symbol="circle-open", line=dict(width=2.5)),
+                             text=[f"{100 * p:.0f} %"], textposition="top center", textfont=dict(size=11, color=COLOR_LINEA[nivel]),
                              hovertemplate=f"Próximos 7 días ({emision:%d/%m}–{fin_prox:%d/%m}): %{{y:.0f}} % · {NOMBRE[nivel]}<extra></extra>"),
                   row=1, col=1)
     # semáforo semanal: una fila para los grandes flujos (una celda por semana, de la emisión a 7 días después, y con
@@ -980,7 +984,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
                "información disponible ese día (color del punto = nivel); el tramo punteado, a la derecha de la fecha de emisión, es "
                "el pronóstico para los próximos 7 días. Un conteo en cero confirma las semanas que terminaron antes de esa fecha: "
                "esos tramos quedan en 0 %, igual que las semanas que terminaron más de 7 días antes de la fecha de primeras plántulas. En el medio, el semáforo semanal: la fila «Grandes flujos» repite el nivel de cada semana "
-               "(verde, naranja, rojo; la celda con borde punteado son los próximos 7 días) y, con fecha de siembra cargada, la fila «Residual», del 1/05 al 31/07, el "
+               "(verde: sin alerta; amarillo: atención; rojo oscuro: alerta; la celda con borde punteado son los próximos 7 días) y, con fecha de siembra cargada, la fila «Residual», del 1/05 al 31/07, el "
                "riesgo de nacimientos para el residual si se siembra el primer día de esa semana (de 10 días antes a 45 días después de la siembra; con fecha de siembra cargada, las semanas empiezan ese día y su celda coincide con el recuadro): rojo, "
                "alto o muy alto (≥ 20 pl/m²; usar residual); amarillo, medio (5–20 pl/m²); verde, bajo (< 5 pl/m²)"
                + (" con la infestación indicada para el lote" if infestacion else " con la densidad registrada en el sitio")
