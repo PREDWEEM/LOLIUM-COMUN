@@ -58,3 +58,10 @@ def test_archivo_real_de_bordenave():
     d = cc.diagnostico(pd.read_csv(DATOS / "meteo_bordenave_2026.csv"), pd.Timestamp("2026-04-20"),
                        hoy=pd.Timestamp("2026-04-21"))
     assert d["nivel"] in ("ok", "aviso", "info") and d["resumen"]
+
+
+def test_campania_recien_iniciada_solo_pronostico():
+    m = _meteo(n_obs=0, n_pron=7, desde="2027-01-01")
+    d = cc.diagnostico(m, pd.Timestamp("2027-01-01"), hoy=pd.Timestamp("2027-01-01"))
+    assert d["nivel"] == "info" and not d["avisos"]
+    assert d["resumen"] == "campaña recién iniciada: todavía no hay días registrados · pronóstico: 7 día(s)"
