@@ -15,12 +15,12 @@ from . import calidad_clima as _calidad
 from . import informe as _informe
 from . import lotes as _lotes
 
-# semáforo: los tres niveles difieren también en claridad (verde medio, amarillo claro, rojo oscuro), para que se
-# distingan con filtros de pantalla cálidos o con dificultad para ver rojo y verde
-COLOR = {"alerta": "#991b1b", "atencion": "#fcd34d", "baja": "#2e9e5b"}
-COLOR_LINEA = {"alerta": "#991b1b", "atencion": "#b45309", "baja": "#2e9e5b"}  # líneas y textos sobre blanco
-COLOR_TEXTO_SOBRE = {"alerta": "white", "atencion": "#3b2a00", "baja": "white"}  # texto sobre el color del nivel
-COLOR_RESIDUAL = {"Muy alto": "#991b1b", "Alto": "#991b1b", "Medio": "#fcd34d", "Bajo": "#2e9e5b"}  # semáforo del residual
+# semáforo: verde, amarillo y rojo vivos que difieren también en claridad (amarillo el más claro, rojo el más oscuro),
+# para que se distingan con filtros de pantalla cálidos o con dificultad para ver rojo y verde
+COLOR = {"alerta": "#d32f2f", "atencion": "#fcd34d", "baja": "#4caf50"}
+COLOR_LINEA = {"alerta": "#c62828", "atencion": "#b45309", "baja": "#2e7d32"}  # líneas y textos sobre blanco
+COLOR_TEXTO_SOBRE = {"alerta": "white", "atencion": "#3b2a00", "baja": "#0b2e13"}  # texto sobre el color del nivel
+COLOR_RESIDUAL = {"Muy alto": "#d32f2f", "Alto": "#d32f2f", "Medio": "#fcd34d", "Bajo": "#4caf50"}  # semáforo del residual
 COLOR_VENTANA_RESIDUAL = "#0f766e"  # franja de la ventana de acción del residual (distinta del violeta del graminicida)
 NOMBRE = {"alerta": "Alerta", "atencion": "Atención", "baja": "Sin alerta"}
 TEXTO = {"alerta": "Gran flujo probable en los próximos 7 días: recorrer el lote y preparar el control.",
@@ -984,7 +984,7 @@ def mostrar_alerta_lolmu(meteo_raw: pd.DataFrame, campo: pd.DataFrame | None = N
                "información disponible ese día (color del punto = nivel); el tramo punteado, a la derecha de la fecha de emisión, es "
                "el pronóstico para los próximos 7 días. Un conteo en cero confirma las semanas que terminaron antes de esa fecha: "
                "esos tramos quedan en 0 %, igual que las semanas que terminaron más de 7 días antes de la fecha de primeras plántulas. En el medio, el semáforo semanal: la fila «Grandes flujos» repite el nivel de cada semana "
-               "(verde: sin alerta; amarillo: atención; rojo oscuro: alerta; la celda con borde punteado son los próximos 7 días) y, con fecha de siembra cargada, la fila «Residual», del 1/05 al 31/07, el "
+               "(verde: sin alerta; amarillo: atención; rojo: alerta; la celda con borde punteado son los próximos 7 días) y, con fecha de siembra cargada, la fila «Residual», del 1/05 al 31/07, el "
                "riesgo de nacimientos para el residual si se siembra el primer día de esa semana (de 10 días antes a 45 días después de la siembra; con fecha de siembra cargada, las semanas empiezan ese día y su celda coincide con el recuadro): rojo, "
                "alto o muy alto (≥ 20 pl/m²; usar residual); amarillo, medio (5–20 pl/m²); verde, bajo (< 5 pl/m²)"
                + (" con la infestación indicada para el lote" if infestacion else " con la densidad registrada en el sitio")
