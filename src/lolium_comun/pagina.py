@@ -59,11 +59,11 @@ h2, h3 { font-weight: 650 !important; }
   border-color: #b9c8bd !important; color: #1a5f3f !important;
 }
 /* encabezado del sitio */
-.predweem-cabecera { background: #1a5f3f; color: #ffffff; border-radius: 16px; padding: 18px 24px; margin: 0 0 18px;
+.predweem-cabecera { background: #198754; color: #ffffff; border-radius: 16px; padding: 18px 24px; margin: 0 0 18px;
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 24px; }
-.predweem-cabecera .marca { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #bfe3cc; }
+.predweem-cabecera .marca { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; opacity: 1; }
 .predweem-cabecera .sitio { font-size: 1.9rem; font-weight: 700; line-height: 1.15; color: #ffffff; margin: 2px 0 0; }
-.predweem-cabecera .coords { font-size: 0.85rem; color: #cfe6d8; }
+.predweem-cabecera .coords { font-size: 0.85rem; color: #ffffff; }
 /* celular */
 @media (max-width: 640px) {
   [data-testid="stMainBlockContainer"], .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
