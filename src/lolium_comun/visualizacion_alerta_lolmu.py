@@ -45,6 +45,8 @@ def _ultima_observada(meteo: pd.DataFrame) -> pd.Timestamp:
         obs = fechas[m[col_tipo].astype(str).str.strip().str.lower() != "pronostico"]
         if not obs.empty:
             return obs.max().normalize()
+        # campaña recién iniciada (1/01): solo hay pronóstico, la emisión es el primer día (hoy), no el último pronosticado
+        return fechas.min().normalize()
     return fechas.max().normalize()
 
 

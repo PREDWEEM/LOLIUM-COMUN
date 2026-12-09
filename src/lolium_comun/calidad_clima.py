@@ -116,7 +116,12 @@ def diagnostico(meteo: pd.DataFrame, emision: pd.Timestamp, hoy: pd.Timestamp | 
 
     pasada = ultima is not None and emision < ultima
     if ultima is None:
-        partes = ["sin datos"]
+        # campaña recién iniciada: todavía no hay días registrados, solo el pronóstico
+        partes = ["campaña recién iniciada: todavía no hay días registrados"]
+        n_pron = int((c["clase"] == "pronostico").sum())
+        partes.append(f"pronóstico: {n_pron} día(s)" if n_pron else "sin pronóstico cargado")
+        return {"nivel": "info", "resumen": " · ".join(partes), "avisos": [], "ultima": None, "ultima_estacion": None,
+                "fuente": principal, "conteo": cuenta, "dias_pronostico": n_pron}
     elif pasada:
         partes = [f"emisión del {_f(emision)} con el clima registrado hasta ese día (archivo hasta el {_f(ultima)})"]
     else:
